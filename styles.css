@@ -1,0 +1,28 @@
+.vikunja-status-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.vikunja-quick-add-modal .setting-item {
+  border-top: none;
+  padding: 6px 0;
+}
+
+.vikunja-quick-add-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.vikunja-settings-status {
+  margin-top: 6px;
+  font-size: 0.85em;
+  color: var(--text-muted);
+}
+
+.vikunja-settings-status.is-error {
+  color: var(--text-error);
+}

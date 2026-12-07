@@ -1,0 +1,10 @@
+{
+  "id": "obsidian-vikunja",
+  "name": "Vikunja Sync",
+  "version": "0.1.0",
+  "minAppVersion": "1.4.0",
+  "description": "Bidirectional task synchronization between Obsidian and self-hosted Vikunja.",
+  "author": "Valentin Britvich",
+  "authorUrl": "https://github.com/PeoneEr",
+  "isDesktopOnly": false
+}
