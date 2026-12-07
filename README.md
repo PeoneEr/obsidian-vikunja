@@ -1,4 +1,4 @@
-# Vikunja Sync for Obsidian
+# Vikunja Tasks Sync for Obsidian
 
 Bidirectional task synchronization between Obsidian and self-hosted [Vikunja](https://vikunja.io/) — built around a lightweight tag & hidden-ID workflow inspired by TickTickSync.
 
@@ -20,15 +20,15 @@ Bidirectional task synchronization between Obsidian and self-hosted [Vikunja](ht
 
 ### Option 1: GitHub Releases (desktop & mobile without Community Catalog wait)
 1. Download `main.js`, `manifest.json`, and `styles.css` from the latest [GitHub Release](https://github.com/PeoneEr/obsidian-vikunja/releases).
-2. Place them into `<YourVault>/.obsidian/plugins/vikunja-sync/`.
-3. Enable **Vikunja Sync** under **Settings → Community plugins**.
+2. Place them into `<YourVault>/.obsidian/plugins/vikunja-tasks-sync/`.
+3. Enable **Vikunja Tasks Sync** under **Settings → Community plugins**.
 
 ### Option 2: BRAT
 Add `PeoneEr/obsidian-vikunja` in Obsidian's **BRAT** plugin to install & receive release updates automatically.
 
 ## Setup
 
-1. Open **Settings → Vikunja Sync**.
+1. Open **Settings → Vikunja Tasks Sync**.
 2. Enter your **Vikunja Server URL** (e.g. `https://vikunja.example.com`) and **API Token** (`tk_...` generated in Vikunja Settings → API Tokens).
 3. Click **Check connection & refresh projects** to verify connectivity and pick a default project.
 4. Add `#vikunja` to any `- [ ] Task ...` line in your notes or click the ribbon check-square icon to sync.

@@ -1,6 +1,6 @@
 {
-  "name": "vikunja-sync",
-  "version": "0.1.1",
+  "name": "vikunja-tasks-sync",
+  "version": "0.1.2",
   "description": "Bidirectional task synchronization between Obsidian and self-hosted Vikunja",
   "main": "main.js",
   "scripts": {
