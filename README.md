@@ -20,7 +20,7 @@ Bidirectional task synchronization between Obsidian and self-hosted [Vikunja](ht
 
 ### Option 1: GitHub Releases (desktop & mobile without Community Catalog wait)
 1. Download `main.js`, `manifest.json`, and `styles.css` from the latest [GitHub Release](https://github.com/PeoneEr/obsidian-vikunja/releases).
-2. Place them into `<YourVault>/.obsidian/plugins/obsidian-vikunja/`.
+2. Place them into `<YourVault>/.obsidian/plugins/vikunja-sync/`.
 3. Enable **Vikunja Sync** under **Settings → Community plugins**.
 
 ### Option 2: BRAT

@@ -44,7 +44,7 @@ export default class VikunjaSyncPlugin extends Plugin {
     this.addSettingTab(new VikunjaSettingTab(this.app, this));
 
     this.addCommand({
-      id: "vikunja-sync-now",
+      id: "sync-now",
       name: "Синхронизировать с Vikunja сейчас",
       callback: () => {
         void this.runSync(true);
@@ -52,7 +52,7 @@ export default class VikunjaSyncPlugin extends Plugin {
     });
 
     this.addCommand({
-      id: "vikunja-quick-add",
+      id: "quick-add",
       name: "Быстрая задача в Vikunja",
       callback: () => {
         void this.openQuickAddModal();
@@ -60,7 +60,7 @@ export default class VikunjaSyncPlugin extends Plugin {
     });
 
     this.addCommand({
-      id: "vikunja-push-current-line",
+      id: "push-current-line",
       name: "Отправить текущую строку как задачу в Vikunja",
       editorCallback: (editor: Editor, view: MarkdownView | MarkdownFileInfo) => {
         void this.pushCurrentLine(editor, view);
