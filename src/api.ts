@@ -21,6 +21,7 @@ export interface UpdateTaskPayload {
 export class VikunjaApiClient {
   private serverUrl: string;
   private apiToken: string;
+  private allTasksPath: "/tasks" | "/tasks/all" | null = null;
 
   constructor(serverUrl: string, apiToken: string) {
     this.serverUrl = VikunjaApiClient.normalizeUrl(serverUrl);
@@ -38,17 +39,18 @@ export class VikunjaApiClient {
   updateCredentials(serverUrl: string, apiToken: string): void {
     this.serverUrl = VikunjaApiClient.normalizeUrl(serverUrl);
     this.apiToken = apiToken.trim();
+    this.allTasksPath = null;
   }
 
   get baseWebUrl(): string {
     return this.serverUrl;
   }
 
-  private async request<T>(
+  private async requestRaw<T>(
     method: string,
     path: string,
     body?: unknown
-  ): Promise<{ json: T; headers: Record<string, string> }> {
+  ): Promise<{ status: number; json: T; text: string; headers: Record<string, string> }> {
     if (!this.serverUrl) {
       throw new Error("Не указан URL сервера Vikunja");
     }
@@ -68,6 +70,21 @@ export class VikunjaApiClient {
       throw: false,
     });
 
+    return {
+      status: res.status,
+      json: res.json as T,
+      text: res.text ?? "",
+      headers: res.headers ?? {},
+    };
+  }
+
+  private async request<T>(
+    method: string,
+    path: string,
+    body?: unknown
+  ): Promise<{ json: T; headers: Record<string, string> }> {
+    const res = await this.requestRaw<T>(method, path, body);
+
     if (res.status < 200 || res.status >= 300) {
       const msg =
         (res.json && typeof res.json === "object" && "message" in res.json
@@ -76,7 +93,7 @@ export class VikunjaApiClient {
       throw new Error(`Vikunja API (${res.status}): ${msg}`);
     }
 
-    return { json: res.json as T, headers: res.headers ?? {} };
+    return { json: res.json, headers: res.headers };
   }
 
   async testConnection(): Promise<VikunjaProject[]> {
@@ -115,10 +132,7 @@ export class VikunjaApiClient {
     let totalPages = 1;
 
     do {
-      const { json, headers } = await this.request<VikunjaTask[]>(
-        "GET",
-        `/tasks/all?page=${page}&per_page=100`
-      );
+      const { json, headers } = await this.fetchTasksPage(page);
       if (Array.isArray(json)) {
         all.push(...json);
       }
@@ -132,6 +146,33 @@ export class VikunjaApiClient {
     } while (page <= totalPages && page <= 50);
 
     return all;
+  }
+
+  private async fetchTasksPage(
+    page: number
+  ): Promise<{ json: VikunjaTask[]; headers: Record<string, string> }> {
+    const query = `?page=${page}&per_page=100`;
+    if (this.allTasksPath !== null) {
+      return this.request<VikunjaTask[]>("GET", `${this.allTasksPath}${query}`);
+    }
+
+    const v2Res = await this.requestRaw<VikunjaTask[]>("GET", `/tasks${query}`);
+    if (v2Res.status >= 200 && v2Res.status < 300) {
+      this.allTasksPath = "/tasks";
+      return { json: v2Res.json, headers: v2Res.headers };
+    }
+
+    if (v2Res.status === 404 || v2Res.status === 405 || v2Res.status === 400) {
+      const legacyRes = await this.request<VikunjaTask[]>("GET", `/tasks/all${query}`);
+      this.allTasksPath = "/tasks/all";
+      return legacyRes;
+    }
+
+    const msg =
+      (v2Res.json && typeof v2Res.json === "object" && "message" in v2Res.json
+        ? String((v2Res.json as Record<string, unknown>).message)
+        : v2Res.text) || `HTTP ${v2Res.status}`;
+    throw new Error(`Vikunja API (${v2Res.status}): ${msg}`);
   }
 
   async createTask(projectId: number, payload: CreateTaskPayload): Promise<VikunjaTask> {
