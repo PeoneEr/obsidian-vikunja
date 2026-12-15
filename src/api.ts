@@ -192,4 +192,15 @@ export class VikunjaApiClient {
   async deleteTask(taskId: number): Promise<void> {
     await this.request<unknown>("DELETE", `/tasks/${taskId}`);
   }
+
+  async addTaskRelation(
+    taskId: number,
+    otherTaskId: number,
+    relationKind: "parenttask" | "subtask" = "parenttask"
+  ): Promise<void> {
+    await this.request<unknown>("PUT", `/tasks/${taskId}/relations`, {
+      other_task_id: otherTaskId,
+      relation_kind: relationKind,
+    });
+  }
 }

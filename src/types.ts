@@ -6,6 +6,10 @@ export interface VikunjaProject {
   parent_project_id?: number;
 }
 
+export interface VikunjaTaskRelationStub {
+  id: number;
+}
+
 export interface VikunjaTask {
   id: number;
   title: string;
@@ -17,6 +21,7 @@ export interface VikunjaTask {
   project_id: number;
   updated?: string;
   created?: string;
+  related_tasks?: Record<string, VikunjaTaskRelationStub[]>;
 }
 
 export interface TaskSyncSnapshot {
@@ -25,6 +30,7 @@ export interface TaskSyncSnapshot {
   dueDate: string | null;
   priority: number;
   projectId: number;
+  parentId?: number | null;
   filePath: string;
   updatedAt: string;
 }

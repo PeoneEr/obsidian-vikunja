@@ -242,6 +242,22 @@ export function resolveProjectIdFromHint(
   return matched?.id ?? fallbackProjectId;
 }
 
+export function indentWidth(indent: string): number {
+  let width = 0;
+  for (const ch of indent) {
+    width += ch === "\t" ? 2 : 1;
+  }
+  return width;
+}
+
+export function getParentTaskId(task: VikunjaTask): number | null {
+  const parents = task.related_tasks?.parenttask;
+  if (Array.isArray(parents) && parents.length > 0 && typeof parents[0]?.id === "number") {
+    return parents[0].id;
+  }
+  return null;
+}
+
 export function normalizeRemoteTaskComparable(task: VikunjaTask): {
   title: string;
   done: boolean;

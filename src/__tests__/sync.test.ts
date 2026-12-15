@@ -193,4 +193,174 @@ describe("VikunjaSyncEngine", () => {
     expect(updatedContent).toContain("- [x] Закрыта в Vikunja");
     expect(updatedContent).toContain("✅");
   });
+
+  test("pushes indented subtasks without #vikunja under synced parent and links parenttask relation", async () => {
+    const vault = new InMemoryVault();
+    vault.addFile(
+      "Plan.md",
+      [
+        "# План",
+        "- [ ] Запустить релиз #project/Работа #vikunja",
+        "  - [ ] Прогнать тесты",
+        "    - [ ] Проверить линтер",
+        "- [ ] Обычный чекбокс без тега",
+      ].join("\n")
+    );
+
+    const api = new VikunjaApiClient("https://vikunja.example.com", "tk_test_123");
+    api.fetchProjects = jest.fn().mockResolvedValue(projects);
+    api.fetchAllTasks = jest.fn().mockResolvedValue([]);
+    let nextId = 100;
+    api.createTask = jest.fn().mockImplementation(async (projectId, payload) => ({
+      id: nextId++,
+      title: payload.title,
+      description: payload.description ?? "",
+      done: Boolean(payload.done),
+      due_date: payload.due_date ?? null,
+      priority: payload.priority ?? 0,
+      project_id: projectId,
+    }));
+    api.addTaskRelation = jest.fn().mockResolvedValue(undefined);
+    api.updateTask = jest.fn();
+
+    const settings = makeSettings({ pullNewTasksFromVikunja: false });
+    const saveSettings = jest.fn().mockResolvedValue(undefined);
+    const engine = new VikunjaSyncEngine({ vault } as any, api, () => settings, saveSettings);
+
+    const report = await engine.syncNow();
+    expect(report.errors).toEqual([]);
+    expect(report.createdRemote).toBe(3);
+
+    expect(api.createTask).toHaveBeenNthCalledWith(
+      1,
+      2,
+      expect.objectContaining({ title: "Запустить релиз" })
+    );
+    expect(api.createTask).toHaveBeenNthCalledWith(
+      2,
+      2,
+      expect.objectContaining({ title: "Прогнать тесты" })
+    );
+    expect(api.createTask).toHaveBeenNthCalledWith(
+      3,
+      2,
+      expect.objectContaining({ title: "Проверить линтер" })
+    );
+    expect(api.addTaskRelation).toHaveBeenCalledTimes(2);
+    expect(api.addTaskRelation).toHaveBeenNthCalledWith(1, 101, 100, "parenttask");
+    expect(api.addTaskRelation).toHaveBeenNthCalledWith(2, 102, 101, "parenttask");
+
+    const content = vault.getContent("Plan.md")!;
+    const lines = content.split("\n");
+    expect(lines[1]).toMatch(/^- \[ \] Запустить релиз .*%%\[vikunja_id:: 100\]%%$/);
+    expect(lines[2]).toMatch(/^ {2}- \[ \] Прогнать тесты .*%%\[vikunja_id:: 101\]%%$/);
+    expect(lines[3]).toMatch(/^ {4}- \[ \] Проверить линтер .*%%\[vikunja_id:: 102\]%%$/);
+    expect(lines[4]).toBe("- [ ] Обычный чекбокс без тега");
+  });
+
+  test("pulls remote subtasks indented under existing and newly pulled parents", async () => {
+    const vault = new InMemoryVault();
+    vault.addFile(
+      "Notes.md",
+      [
+        "- [ ] Существующий родитель #vikunja %%[vikunja_id:: 10]%%",
+        "  - [ ] Уже есть локально %%[vikunja_id:: 11]%%",
+        "- [ ] Следующая задача",
+      ].join("\n")
+    );
+
+    const remoteTasks: VikunjaTask[] = [
+      {
+        id: 10,
+        title: "Существующий родитель",
+        description: "",
+        done: false,
+        priority: 0,
+        project_id: 1,
+      },
+      {
+        id: 11,
+        title: "Уже есть локально",
+        description: "",
+        done: false,
+        priority: 0,
+        project_id: 1,
+        related_tasks: { parenttask: [{ id: 10 }] },
+      },
+      {
+        id: 12,
+        title: "Новый сабтаск из Cima",
+        description: "",
+        done: false,
+        priority: 0,
+        project_id: 1,
+        related_tasks: { parenttask: [{ id: 10 }] },
+      },
+      {
+        id: 20,
+        title: "Новый родитель из Vikunja",
+        description: "",
+        done: false,
+        priority: 0,
+        project_id: 2,
+      },
+      {
+        id: 21,
+        title: "Его сабтаск",
+        description: "",
+        done: false,
+        priority: 0,
+        project_id: 2,
+        related_tasks: { parenttask: [{ id: 20 }] },
+      },
+    ];
+
+    const api = new VikunjaApiClient("https://vikunja.example.com", "tk_test_123");
+    api.fetchProjects = jest.fn().mockResolvedValue(projects);
+    api.fetchAllTasks = jest.fn().mockResolvedValue(remoteTasks);
+    api.addTaskRelation = jest.fn().mockResolvedValue(undefined);
+    api.updateTask = jest.fn();
+
+    const settings = makeSettings({
+      lastSyncedTasks: {
+        "10": {
+          title: "Существующий родитель",
+          done: false,
+          dueDate: null,
+          priority: 0,
+          projectId: 1,
+          filePath: "Notes.md",
+          updatedAt: "2026-12-10T00:00:00Z",
+        },
+        "11": {
+          title: "Уже есть локально",
+          done: false,
+          dueDate: null,
+          priority: 0,
+          projectId: 1,
+          parentId: 10,
+          filePath: "Notes.md",
+          updatedAt: "2026-12-10T00:00:00Z",
+        },
+      },
+    });
+
+    const saveSettings = jest.fn().mockResolvedValue(undefined);
+    const engine = new VikunjaSyncEngine({ vault } as any, api, () => settings, saveSettings);
+
+    const report = await engine.syncNow();
+    expect(report.errors).toEqual([]);
+    expect(report.createdLocal).toBe(3);
+
+    const notesLines = vault.getContent("Notes.md")!.split("\n");
+    expect(notesLines[0]).toContain("%%[vikunja_id:: 10]%%");
+    expect(notesLines[1]).toContain("%%[vikunja_id:: 11]%%");
+    expect(notesLines[2]).toMatch(/^ {2}- \[ \] Новый сабтаск из Cima .*%%\[vikunja_id:: 12\]%%$/);
+    expect(notesLines[3]).toBe("- [ ] Следующая задача");
+
+    const workLines = vault.getContent("Vikunja/Работа.md")!.trim().split("\n");
+    expect(workLines[0]).toBe("# Работа");
+    expect(workLines[2]).toMatch(/^- \[ \] Новый родитель из Vikunja .*%%\[vikunja_id:: 20\]%%$/);
+    expect(workLines[3]).toMatch(/^ {2}- \[ \] Его сабтаск .*%%\[vikunja_id:: 21\]%%$/);
+  });
 });

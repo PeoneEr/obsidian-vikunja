@@ -87,4 +87,23 @@ describe("VikunjaApiClient", () => {
       "https://vikunja2.example.com/api/v1/tasks?page=1&per_page=100"
     );
   });
+
+  test("creates task relation via PUT /api/v1/tasks/:id/relations", async () => {
+    mockRequestUrl.mockResolvedValueOnce({
+      status: 201,
+      json: { task_id: 21, other_task_id: 20, relation_kind: "parenttask" },
+      text: "",
+      headers: {},
+    });
+
+    const client = new VikunjaApiClient("https://vikunja.example.com", "tk_abc");
+    await client.addTaskRelation(21, 20, "parenttask");
+
+    expect(mockRequestUrl).toHaveBeenCalledTimes(1);
+    expect(mockRequestUrl.mock.calls[0][0]).toMatchObject({
+      url: "https://vikunja.example.com/api/v1/tasks/21/relations",
+      method: "PUT",
+      body: JSON.stringify({ other_task_id: 20, relation_kind: "parenttask" }),
+    });
+  });
 });
